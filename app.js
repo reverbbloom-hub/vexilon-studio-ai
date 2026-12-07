@@ -1,161 +1,30 @@
 (() => {
-  'use strict';
-  const input = document.getElementById('mediaInput');
-  const mediaList = document.getElementById('mediaList');
-  const mediaCount = document.getElementById('mediaCount');
-  const video = document.getElementById('videoPreview');
-  const image = document.getElementById('imagePreview');
-  const emptyPreview = document.getElementById('monitorEmpty');
-  const media = [];
-  let selectedMedia = null;
-  let selectedClip = null;
-  let currentObjectUrl = null;
-  let clipNumber = 0;
-  let currentFilter = 'all';
-
-  const typeOf = file => file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : file.type.startsWith('audio/') ? 'audio' : 'other';
-  const formatSize = bytes => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-
-  function showPreview(item) {
-    selectedMedia = item;
-    if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-    currentObjectUrl = URL.createObjectURL(item.file);
-    video.hidden = true; image.hidden = true; emptyPreview.hidden = true;
-    if (item.type === 'video') {
-      video.src = currentObjectUrl; video.hidden = false;
-    } else if (item.type === 'image') {
-      image.src = currentObjectUrl; image.hidden = false;
-    } else {
-      emptyPreview.hidden = false;
-      emptyPreview.querySelector('h2').textContent = 'Audio selected';
-      emptyPreview.querySelector('p').textContent = 'Audio is imported. Audio preview controls will be added in a later phase.';
-    }
-    document.getElementById('previewName').textContent = item.file.name;
-    document.getElementById('propertyName').textContent = item.file.name;
-    document.getElementById('propertyType').textContent = item.type.toUpperCase();
-    document.getElementById('propertySize').textContent = formatSize(item.file.size);
-    document.querySelectorAll('.media-item').forEach(el => el.classList.toggle('selected', el.dataset.id === item.id));
-  }
-
-  function renderMedia() {
-    mediaList.replaceChildren();
-    const shown = media.filter(item => currentFilter === 'all' || item.type === currentFilter);
-    mediaCount.textContent = String(media.length);
-    if (!shown.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty';
-      empty.textContent = media.length ? 'No files in this category.' : 'No media imported yet.';
-      mediaList.appendChild(empty);
-      return;
-    }
-    shown.forEach(item => {
-      const row = document.createElement('div');
-      row.className = 'media-item' + (selectedMedia === item ? ' selected' : '');
-      row.dataset.id = item.id;
-      row.draggable = true;
-      const icon = document.createElement('div');
-      icon.className = 'media-icon';
-      icon.textContent = item.type === 'video' ? '▶' : item.type === 'image' ? '▧' : '♫';
-      const meta = document.createElement('div');
-      meta.className = 'media-meta';
-      const name = document.createElement('div'); name.className = 'media-name'; name.textContent = item.file.name;
-      const type = document.createElement('div'); type.className = 'media-type'; type.textContent = `${item.type.toUpperCase()} · ${formatSize(item.file.size)}`;
-      meta.append(name, type);
-      const add = document.createElement('button'); add.className = 'add-media'; add.type = 'button'; add.textContent = 'Add';
-      add.addEventListener('click', event => { event.stopPropagation(); addToTimeline(item); });
-      row.append(icon, meta, add);
-      row.addEventListener('click', () => showPreview(item));
-      row.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', item.id));
-      mediaList.appendChild(row);
-    });
-  }
-
-  function addToTimeline(item, lane) {
-    const targetKind = item.type === 'audio' ? 'audio' : 'video';
-    const targetLane = lane || [...document.querySelectorAll('.track-lane')].find(el => el.dataset.kind === targetKind);
-    if (!targetLane || targetLane.dataset.kind !== targetKind) {
-      document.getElementById('timelineMessage').textContent = 'Audio files go on audio tracks; video and images go on video tracks.';
-      return;
-    }
-    clipNumber += 1;
-    const clip = document.createElement('button');
-    clip.type = 'button';
-    clip.className = 'clip' + (targetKind === 'audio' ? ' audio' : '');
-    clip.textContent = item.file.name;
-    clip.title = `${item.file.name} — click to select`;
-    clip.style.left = `${5 + ((clipNumber - 1) % 5) * 8}px`;
-    clip.addEventListener('click', () => {
-      document.querySelectorAll('.clip').forEach(el => el.classList.remove('selected'));
-      clip.classList.add('selected');
-      selectedClip = {item, element: clip};
-      showPreview(item);
-      document.getElementById('timelineMessage').textContent = `Selected timeline clip: ${item.file.name}`;
-    });
-    targetLane.appendChild(clip);
-    document.getElementById('timelineMessage').textContent = `Added ${item.file.name} to timeline.`;
-  }
-
-  input.addEventListener('change', () => {
-    [...input.files].forEach(file => {
-      const type = typeOf(file);
-      if (type === 'other') return;
-      media.push({id: `media-${media.length + 1}`, file, type});
-    });
-    renderMedia();
-    input.value = '';
-  });
-
-  document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    currentFilter = tab.dataset.filter;
-    renderMedia();
-  }));
-
-  function addTrack(kind) {
-    const list = document.getElementById('trackList');
-    const number = [...list.querySelectorAll('.track')].filter(row => row.dataset.kind === kind).length + 1;
-    const row = document.createElement('div'); row.className = 'track'; row.dataset.kind = kind;
-    const label = document.createElement('div'); label.className = 'track-label';
-    const badge = document.createElement('b'); badge.textContent = `${kind === 'video' ? 'V' : 'A'}${number}`;
-    const name = document.createElement('span'); name.textContent = `${kind === 'video' ? 'Video' : 'Audio'} ${number}`;
-    label.append(badge, name);
-    const lane = document.createElement('div'); lane.className = 'track-lane' + (kind === 'audio' ? ' audio-lane' : '');
-    row.append(label, lane); list.appendChild(row); enableDrop(lane);
-  }
-  function enableDrop(lane) {
-    lane.addEventListener('dragover', event => { event.preventDefault(); lane.classList.add('drag-over'); });
-    lane.addEventListener('dragleave', () => lane.classList.remove('drag-over'));
-    lane.addEventListener('drop', event => {
-      event.preventDefault(); lane.classList.remove('drag-over');
-      const item = media.find(entry => entry.id === event.dataTransfer.getData('text/plain'));
-      if (item) addToTimeline(item, lane);
-    });
-  }
-  document.querySelectorAll('.track-lane').forEach(enableDrop);
-  document.getElementById('addVideoTrack').addEventListener('click', () => addTrack('video'));
-  document.getElementById('addAudioTrack').addEventListener('click', () => addTrack('audio'));
-  document.getElementById('clearTimeline').addEventListener('click', () => {
-    document.querySelectorAll('.track-lane').forEach(lane => lane.replaceChildren());
-    selectedClip = null;
-    document.getElementById('timelineMessage').textContent = 'Timeline cleared.';
-  });
-  document.getElementById('prepareRequest').addEventListener('click', () => {
-    const prompt = document.getElementById('aiPrompt').value.trim();
-    document.getElementById('aiStatus').textContent = prompt ? 'Your instruction is ready for the AI phase. AI execution is not active in this early build.' : 'Enter an editing instruction first.';
-  });
-  document.getElementById('saveProject').addEventListener('click', () => {
-    const project = {
-      app: 'VEXILON STUDIO AI', version: '0.1',
-      media: media.map(item => ({name:item.file.name,type:item.type,size:item.file.size})),
-      note: 'Early build project metadata only. Media files are not embedded.'
-    };
-    const blob = new Blob([JSON.stringify(project, null, 2)], {type:'application/json'});
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a'); link.href = url; link.download = 'vexilon-project.json'; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-  document.getElementById('exportProject').addEventListener('click', () => {
-    alert('Video export is not implemented in this early build. It will be added after the editing engine phase.');
-  });
+'use strict';
+const $=id=>document.getElementById(id), input=$('mediaInput'), mediaList=$('mediaList'), video=$('videoPreview'), image=$('imagePreview'), empty=$('monitorEmpty');
+let media=[], clips=[], selectedMedia=null, selectedClip=null, objectURL=null, filter='all', ai=null, ffmpeg=null, nextClip=1;
+const typeOf=f=>f.type.startsWith('video/')?'video':f.type.startsWith('image/')?'image':f.type.startsWith('audio/')?'audio':'other';
+const fmt=n=>n<1048576?`${(n/1024).toFixed(0)} KB`:`${(n/1048576).toFixed(1)} MB`;
+const status=t=>$('aiStatus').textContent=t, message=t=>$('timelineMessage').textContent=t;
+function preview(m){selectedMedia=m;if(objectURL)URL.revokeObjectURL(objectURL);objectURL=URL.createObjectURL(m.file);video.pause();video.hidden=true;image.hidden=true;empty.hidden=true;if(m.type==='video'){video.src=objectURL;video.hidden=false;}else if(m.type==='image'){image.src=objectURL;image.hidden=false;}else{empty.hidden=false;empty.querySelector('h2').textContent='Audio selected';empty.querySelector('p').textContent='Audio is ready to add to an audio track.';} $('previewName').textContent=m.file.name;$('propertyName').textContent=m.file.name;$('propertyType').textContent=m.type.toUpperCase();$('propertySize').textContent=fmt(m.file.size);renderMedia();}
+function renderMedia(){mediaList.replaceChildren();let list=media.filter(m=>filter==='all'||m.type===filter);$('mediaCount').textContent=media.length;if(!list.length){let e=document.createElement('div');e.className='empty';e.textContent='No media imported yet.';mediaList.append(e);return;}for(let m of list){let row=document.createElement('div');row.className='media-item'+(m===selectedMedia?' selected':'');row.draggable=true;row.dataset.id=m.id;let icon=document.createElement('div');icon.className='media-icon';icon.textContent=m.type==='video'?'▶':m.type==='image'?'▧':'♫';let meta=document.createElement('div');meta.className='media-meta';let name=document.createElement('div');name.className='media-name';name.textContent=m.file.name;let info=document.createElement('div');info.className='media-type';info.textContent=`${m.type.toUpperCase()} · ${fmt(m.file.size)}`;meta.append(name,info);let add=document.createElement('button');add.className='add-media';add.textContent='Add';add.onclick=e=>{e.stopPropagation();addClip(m)};row.append(icon,meta,add);row.onclick=()=>preview(m);row.ondragstart=e=>e.dataTransfer.setData('media-id',m.id);mediaList.append(row);}}
+function lane(kind){return [...document.querySelectorAll('.track-lane')].find(x=>x.dataset.kind===kind)}
+function addClip(m,target){let kind=m.type==='audio'?'audio':'video';target=target||lane(kind);if(!target||target.dataset.kind!==kind){message('Audio must be placed on an audio track; video/images on video tracks.');return;}let c={id:nextClip++,media:m,kind,start:0,end:null,lane:target};let el=document.createElement('button');el.type='button';el.className='clip'+(kind==='audio'?' audio':'');el.textContent=m.file.name;el.title='Select timeline clip';el.onclick=()=>selectClip(c);el.draggable=true;el.ondragstart=e=>e.dataTransfer.setData('clip-id',String(c.id));c.el=el;target.append(el);clips.push(c);selectClip(c);message(`Added ${m.file.name}`);}
+function selectClip(c){selectedClip=c;selectedMedia=c.media;document.querySelectorAll('.clip').forEach(e=>e.classList.toggle('selected',e===c.el));preview(c.media);$('trimIn').value=c.start;$('trimOut').value=c.end??(c.media.duration||0);}
+function addTrack(kind){let row=document.createElement('div');row.className='track';row.dataset.kind=kind;let n=[...document.querySelectorAll('.track')].filter(x=>x.dataset.kind===kind).length+1;let label=document.createElement('div');label.className='track-label';let b=document.createElement('b');b.textContent=(kind==='video'?'V':'A')+n;let s=document.createElement('span');s.textContent=(kind==='video'?'Video ':'Audio ')+n;label.append(b,s);let l=document.createElement('div');l.className='track-lane'+(kind==='audio'?' audio-lane':'');l.dataset.kind=kind;row.append(label,l);$('trackList').append(row);enableDrop(l);}
+function enableDrop(l){l.ondragover=e=>{e.preventDefault();l.classList.add('drag-over')};l.ondragleave=()=>l.classList.remove('drag-over');l.ondrop=e=>{e.preventDefault();l.classList.remove('drag-over');let m=media.find(x=>x.id===e.dataTransfer.getData('media-id'));if(m)addClip(m,l);};}
+function removeClip(){if(!selectedClip)return status('Select a clip first.');selectedClip.el.remove();clips=clips.filter(c=>c!==selectedClip);selectedClip=null;message('Selected clip deleted.');}
+function splitClip(){if(!selectedClip)return status('Select a timeline clip first.');let c=selectedClip,duration=c.media.duration||video.duration||10,at=video.currentTime||duration*Number($('playhead').value)/100, end=c.end??duration;if(at<=c.start+.05||at>=end-.05)return status('Move preview playhead inside the selected clip.');let second={...c,id:nextClip++,start:at,el:null};c.end=at;let el=document.createElement('button');el.type='button';el.className=c.el.className;el.textContent=c.media.file.name+' (2)';el.onclick=()=>selectClip(second);second.el=el;second.lane.append(el);clips.push(second);selectClip(second);message('Clip split.');}
+input.onchange=()=>{for(let f of input.files){let t=typeOf(f);if(t==='other')continue;let m={id:'m'+(media.length+1),file:f,type:t,duration:0};media.push(m);if(t==='video'||t==='audio'){let u=URL.createObjectURL(f),el=document.createElement(t);el.preload='metadata';el.onloadedmetadata=()=>{m.duration=el.duration;URL.revokeObjectURL(u)};el.src=u;}}renderMedia();input.value='';};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');filter=t.dataset.filter;renderMedia();});
+document.querySelectorAll('.track-lane').forEach(enableDrop);$('addVideoTrack').onclick=()=>addTrack('video');$('addAudioTrack').onclick=()=>addTrack('audio');$('clearTimeline').onclick=()=>{document.querySelectorAll('.track-lane').forEach(l=>l.replaceChildren());clips=[];selectedClip=null;message('Timeline cleared.');};$('deleteClip').onclick=removeClip;$('splitClip').onclick=splitClip;
+$('applyTrim').onclick=()=>{if(!selectedClip)return status('Select a timeline clip first.');let a=Number($('trimIn').value),b=Number($('trimOut').value);if(a<0||b<=a)return status('Trim Out must be greater than Trim In.');selectedClip.start=a;selectedClip.end=b;message(`Trim applied: ${a.toFixed(1)}s – ${b.toFixed(1)}s`);};
+$('playhead').oninput=()=>{if(video.duration)video.currentTime=video.duration*Number($('playhead').value)/100;};video.ontimeupdate=()=>{if(video.duration)$('playhead').value=video.currentTime/video.duration*100;};
+$('saveProject').onclick=()=>{let p={app:'VEXILON STUDIO AI',version:'1.0',media:media.map(m=>({name:m.file.name,type:m.type,size:m.file.size})),clips:clips.map(c=>({media:c.media.file.name,type:c.kind,trimIn:c.start,trimOut:c.end})),warning:'Manifest only: source media is not embedded. Re-import source files when reopening.'};download(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),'vexilon-project.json');};
+function download(blob,name){let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}
+async function loadFFmpeg(){if(ffmpeg?.loaded)return;ffmpeg=new FFmpeg();ffmpeg.on('log',({message})=>{$('exportStatus').textContent=message.slice(-110)});let base='https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd';await ffmpeg.load({coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')});}
+$('exportProject').onclick=async()=>{let items=clips.filter(c=>c.kind==='video'&&c.media.type==='video');if(!items.length){alert('Add at least one video clip to the timeline.');return;}try{$('exportProject').disabled=true;$('exportProject').textContent='Rendering…';await loadFFmpeg();let args=[];for(let i=0;i<items.length;i++){let c=items[i],fn=`input${i}.mp4`;await ffmpeg.writeFile(fn,new Uint8Array(await c.media.file.arrayBuffer()));args.push('-ss',String(c.start),'-to',String(c.end ?? c.media.duration ?? 999999),'-i',fn);}let filters=items.map((_,i)=>`[${i}:v:0]`).join('')+`concat=n=${items.length}:v=1:a=0[v]`;await ffmpeg.exec([...args,'-filter_complex',filters,'-map','[v]','-an','-c:v','libx264','-preset','ultrafast','-crf','23','-movflags','+faststart','output.mp4']);let data=await ffmpeg.readFile('output.mp4');download(new Blob([data.buffer],{type:'video/mp4'}),'vexilon-export.mp4');status('MP4 export complete.');}catch(e){status('Export failed: '+e.message);alert('MP4 export failed. Some source videos may lack audio or have incompatible codecs. Try one standard MP4 video.');}finally{$('exportProject').disabled=false;$('exportProject').textContent='Export';}}
+$('loadAI').onclick=async()=>{try{if(!navigator.gpu)throw Error('This browser/device does not expose WebGPU. Use an updated Chrome or Edge on a supported device. Basic command mode still works without the model.');status('Downloading/loading the free local AI model. First download can be large; keep this tab open.');$('aiEngineState').textContent='Loading…';const {CreateMLCEngine}=await import('https://esm.run/@mlc-ai/web-llm');ai=await CreateMLCEngine('Llama-3.2-1B-Instruct-q4f16_1-MLC',{initProgressCallback:p=>status(p.text||'Loading model…')});$('aiEngineState').textContent='Ready · Local';status('Local AI ready. Enter an editing instruction.');}catch(e){$('aiEngineState').textContent='Command mode';status('Local AI model could not load: '+e.message+' You can still run supported direct editing commands below.');}};
+function runActions(actions){let applied=0;for(const a of actions){if(a.action==='add_all_videos'){media.filter(m=>m.type==='video').forEach(m=>{addClip(m);applied++});}else if(a.action==='add_selected'&&selectedMedia){addClip(selectedMedia);applied++;}else if(a.action==='delete_selected'&&selectedClip){removeClip();applied++;}else if(a.action==='split_selected'&&selectedClip){splitClip();applied++;}else if(a.action==='trim_selected'&&selectedClip){let [x,y]=String(a.value).split(',').map(Number);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>x){selectedClip.start=x;selectedClip.end=y;$('trimIn').value=x;$('trimOut').value=y;message(`AI applied trim: ${x}s–${y}s`);applied++;}}}return applied;}
+function basicCommand(prompt){const p=prompt.toLowerCase();if(/add (all )?(videos|video clips)|put all videos|add every video/.test(p))return [{action:'add_all_videos'}];if(/add (selected|this) (media|clip|file)|put (this|selected) (media|clip|file)/.test(p))return [{action:'add_selected'}];if(/delete|remove/.test(p))return [{action:'delete_selected'}];if(/split|cut (the )?clip/.test(p))return [{action:'split_selected'}];const m=p.match(/trim(?: the)?(?: selected)?(?: clip)?(?: from)?\s+(\d+(?:\.\d+)?)\s*(?:s|sec|seconds)?\s+(?:to|until|-)\s*(\d+(?:\.\d+)?)/);if(m)return [{action:'trim_selected',value:m[1]+','+m[2]}];return null;}
+$('prepareRequest').onclick=async()=>{let prompt=$('aiPrompt').value.trim();if(!prompt)return status('Enter an editing instruction.');try{let actions,messageText;if(ai){status('AI is interpreting your request…');let inventory=media.map(m=>({id:m.id,name:m.file.name,type:m.type}));let r=await ai.chat.completions.create({messages:[{role:'system',content:'Return strict JSON only: {\"actions\":[{\"action\":\"add_all_videos\"|\"add_selected\"|\"delete_selected\"|\"split_selected\"|\"trim_selected\",\"value\":\"start,end if trim\"}],\"message\":\"brief result\"}. Use only available actions. Do not invent media.'},{role:'user',content:`Instruction: ${prompt}\nMedia: ${JSON.stringify(inventory)}\nSelected media: ${selectedMedia?.file.name||'none'}\nSelected clip: ${selectedClip?.media.file.name||'none'}`}],temperature:.1});let raw=r.choices[0].message.content;let plan=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));actions=plan.actions||[];messageText=plan.message||'Local AI plan processed.';}else{actions=basicCommand(prompt);if(!actions){status('Command not recognized in basic mode. Load the free local AI model for natural-language instructions, or try: “add all videos”, “add selected media”, “split selected clip”, “delete selected clip”, or “trim selected clip from 2 to 8”.');return;}messageText='Basic editing command executed. Load the local AI model for broader natural-language understanding.';}let n=runActions(actions);status(n?`${messageText} (${n} action(s) applied.)`:'No action applied. Select the required media or timeline clip first.');}catch(e){status('AI request failed: '+e.message);}};
 })();

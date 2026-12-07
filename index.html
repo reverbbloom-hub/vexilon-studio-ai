@@ -35,7 +35,7 @@
       <p class="hint">Tip: select a file, then click “Add to Timeline”.</p>
       <div id="mediaList" class="media-list"><div class="empty">No media imported yet.</div></div>
     </div>
-    <footer class="panel-footer">VEXILON STUDIO AI <span>EARLY BUILD · 0.1</span></footer>
+    <footer class="panel-footer">VEXILON STUDIO AI <span>BROWSER EDITOR · 1.0</span></footer>
   </aside>
 
   <section class="main-column">
@@ -55,7 +55,7 @@
         <div class="timeline-actions">
           <button class="small-button" id="addVideoTrack">＋ Video Track</button>
           <button class="small-button" id="addAudioTrack">＋ Audio Track</button>
-          <button class="small-button" id="clearTimeline">Clear</button>
+          <button class="small-button" id="splitClip">Split</button><button class="small-button" id="deleteClip">Delete</button><button class="small-button" id="clearTimeline">Clear</button>
         </div>
       </div>
       <div class="ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span><span>00:50</span></div>
@@ -64,7 +64,7 @@
         <div class="track" data-kind="video"><div class="track-label"><b>V2</b><span>Video 2</span></div><div class="track-lane" data-kind="video"></div></div>
         <div class="track" data-kind="audio"><div class="track-label"><b>A1</b><span>Audio 1</span></div><div class="track-lane audio-lane" data-kind="audio"></div></div>
       </div>
-      <div class="timeline-bottom"><span id="timelineMessage">Select media and add it to a track.</span><span>Drag media onto a matching track</span></div>
+      <div class="edit-toolbar"><label>Playhead <input id="playhead" type="range" min="0" max="100" value="0"></label><label>In <input id="trimIn" type="number" min="0" step="0.1" value="0"></label><label>Out <input id="trimOut" type="number" min="0" step="0.1" value="0"></label><button class="small-button" id="applyTrim">Apply Trim</button></div><div class="timeline-bottom"><span id="exportStatus">Export engine loads on demand.</span><span id="timelineMessage">Select media and add it to a track.</span><span>Drag media onto a matching track</span></div>
     </section>
   </section>
 
@@ -72,20 +72,20 @@
     <div class="inspector-tabs"><button class="active" type="button">AI Assistant</button><button type="button">Properties</button></div>
     <div class="inspector-body">
       <div class="heading-row"><h2>Editing Assistant</h2><span class="beta">BETA</span></div>
-      <p class="description">Describe the edit you want. AI automation will be connected in a later phase using free, open-source tools where practical.</p>
+      <p class="description">Describe your edit. Use direct editing commands immediately, or load the free local AI model for broader instructions. Full local AI requires WebGPU and a large first-time model download.</p>
       <label class="field-label" for="aiPrompt">Your editing instruction</label>
       <textarea id="aiPrompt" placeholder="Example: Create a clean 30-second highlight with captions and background music."></textarea>
-      <button class="button primary full" id="prepareRequest">Prepare Request</button>
-      <p class="hint" id="aiStatus" aria-live="polite">AI engine is not connected in this early build.</p>
+      <button class="button secondary full" id="loadAI">Load Free Local AI (WebGPU)</button><button class="button primary full" id="prepareRequest">Run AI Instruction</button>
+      <p class="hint" id="aiStatus" aria-live="polite">Basic command mode is ready. Load the local AI model for natural-language editing.</p>
       <div class="divider"></div>
       <div class="heading-row"><h2>Selected Media</h2></div>
       <div class="property"><span>Name</span><b id="propertyName">None</b></div>
       <div class="property"><span>Type</span><b id="propertyType">—</b></div>
       <div class="property"><span>Size</span><b id="propertySize">—</b></div>
-      <div class="notice">Editing, AI processing and final video export are planned for upcoming phases. This build does not claim those features are active.</div>
+      <div class="property"><span>AI Engine</span><b id="aiEngineState">Not loaded</b></div><div class="notice">AI runs locally when supported. Initial model download may be large. No paid API key is used.</div>
     </div>
   </aside>
 </main>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
