@@ -1,92 +1,91 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111216">
   <title>VEXILON STUDIO AI</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">V</span><span>VEXILON <b>STUDIO AI</b></span></div>
-    <div class="project-name">Untitled Project <span class="saved">● Local project</span></div>
-    <div class="top-actions">
-      <button class="btn subtle" id="saveBtn">Save Project</button>
-      <button class="btn primary" id="exportBtn">Export</button>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="VEXILON STUDIO AI home"><span class="brand-mark">V</span><span>VEXILON <b>STUDIO AI</b></span></a>
+  <div class="project-title">Untitled Project <span class="status-dot">●</span><small>Local workspace</small></div>
+  <div class="top-actions">
+    <button class="button secondary" id="saveProject">Save Project</button>
+    <button class="button primary" id="exportProject">Export</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel media-panel">
+    <nav class="tabs" aria-label="Asset categories">
+      <button class="tab active" data-filter="all">Media</button>
+      <button class="tab" data-filter="audio">Audio</button>
+      <button class="tab" data-filter="video">Video</button>
+      <button class="tab" data-filter="image">Images</button>
+    </nav>
+    <div class="panel-inner">
+      <div class="heading-row"><h2>Project Media</h2><span class="counter" id="mediaCount">0</span></div>
+      <label class="upload-area" for="mediaInput">
+        <span class="upload-plus">＋</span><strong>Import Media</strong>
+        <small>Choose video, image or audio files</small>
+      </label>
+      <input id="mediaInput" type="file" accept="video/*,image/*,audio/*" multiple hidden>
+      <p class="hint">Tip: select a file, then click “Add to Timeline”.</p>
+      <div id="mediaList" class="media-list"><div class="empty">No media imported yet.</div></div>
     </div>
-  </header>
+    <footer class="panel-footer">VEXILON STUDIO AI <span>EARLY BUILD · 0.1</span></footer>
+  </aside>
 
-  <main class="workspace">
-    <aside class="sidebar panel">
-      <div class="side-tabs">
-        <button class="side-tab active" data-tab="media">Media</button>
-        <button class="side-tab" data-tab="audio">Audio</button>
-        <button class="side-tab" data-tab="effects">Effects</button>
-        <button class="side-tab" data-tab="transitions">Transitions</button>
+  <section class="main-column">
+    <section class="panel monitor-panel">
+      <div class="panel-heading"><span>PROGRAM MONITOR</span><span class="muted">PREVIEW</span></div>
+      <div class="monitor" id="monitor">
+        <div class="monitor-empty" id="monitorEmpty"><div class="play-badge">▶</div><h2>Preview Window</h2><p>Import and select a video or image to preview it here.</p></div>
+        <video id="videoPreview" controls playsinline hidden></video>
+        <img id="imagePreview" alt="Selected media preview" hidden>
       </div>
-      <section class="side-content">
-        <div class="section-heading"><h3 id="libraryTitle">Media Library</h3><span class="count" id="assetCount">0</span></div>
-        <label class="upload-box" for="fileInput">
-          <span class="upload-icon">＋</span>
-          <strong>Import Media</strong>
-          <small>Video, image or audio</small>
-        </label>
-        <input id="fileInput" type="file" accept="video/*,image/*,audio/*" multiple hidden />
-        <div id="assetList" class="asset-list"><div class="empty-state">Your imported media will appear here.</div></div>
-      </section>
-      <div class="sidebar-footer">VEXILON STUDIO AI <span>v0.1 • Interface preview</span></div>
-    </aside>
-
-    <section class="center-column">
-      <div class="preview-panel panel">
-        <div class="panel-title"><span>PROGRAM MONITOR</span><span class="monitor-meta">Preview</span></div>
-        <div class="preview-stage" id="previewStage">
-          <div class="preview-placeholder" id="previewPlaceholder">
-            <div class="play-symbol">▶</div>
-            <h2>Your preview appears here</h2>
-            <p>Import a video or image, then select it in the Media Library.</p>
-          </div>
-          <video id="videoPreview" controls playsinline hidden></video>
-          <img id="imagePreview" alt="Selected media preview" hidden />
-        </div>
-        <div class="monitor-controls"><span id="timecode">00:00:00:00</span><span>FIT</span><span>▶ Preview</span></div>
-      </div>
-
-      <section class="timeline-panel panel">
-        <div class="timeline-header">
-          <div><span class="panel-kicker">SEQUENCE</span><h3>Timeline</h3></div>
-          <div class="timeline-tools"><button class="tool-btn" id="addTrackBtn">＋ Add Track</button><button class="tool-btn" id="zoomOut">−</button><button class="tool-btn" id="zoomIn">＋</button></div>
-        </div>
-        <div class="ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span><span>00:50</span></div>
-        <div class="tracks" id="tracks">
-          <div class="track"><div class="track-label"><b>V1</b><span>Video 1</span></div><div class="track-lane"></div></div>
-          <div class="track"><div class="track-label"><b>V2</b><span>Video 2</span></div><div class="track-lane"></div></div>
-          <div class="track"><div class="track-label"><b>A1</b><span>Audio 1</span></div><div class="track-lane audio-lane"></div></div>
-        </div>
-        <div class="timeline-note">Phase 1 interface is ready. Timeline editing tools will be added in the next steps.</div>
-      </section>
+      <div class="monitor-footer"><span id="previewName">No clip selected</span><span>FIT · 100%</span></div>
     </section>
 
-    <aside class="inspector panel">
-      <div class="inspector-tabs"><button class="active">Properties</button><button>AI Assistant</button></div>
-      <div class="inspector-content">
-        <div class="section-heading"><h3>AI Assistant</h3><span class="ai-badge">BETA</span></div>
-        <p class="muted">Your editing copilot. AI tools will be connected in later steps using free, open-source options where possible.</p>
-        <div class="prompt-card">
-          <label for="aiPrompt">Tell VEXILON what to do</label>
-          <textarea id="aiPrompt" placeholder="Example: Add subtitles and remove silent parts..."></textarea>
-          <button class="btn primary full" id="askAiBtn">Prepare AI Request</button>
-          <small id="aiMessage">AI actions are not connected yet.</small>
+    <section class="panel timeline-panel">
+      <div class="timeline-top">
+        <div><span class="eyebrow">SEQUENCE 01</span><h2>Timeline</h2></div>
+        <div class="timeline-actions">
+          <button class="small-button" id="addVideoTrack">＋ Video Track</button>
+          <button class="small-button" id="addAudioTrack">＋ Audio Track</button>
+          <button class="small-button" id="clearTimeline">Clear</button>
         </div>
-        <div class="section-heading properties-heading"><h3>Clip Properties</h3></div>
-        <div class="property-row"><span>Selected clip</span><b id="selectedName">None</b></div>
-        <div class="property-row"><span>Position</span><b>00:00:00</b></div>
-        <div class="property-row"><span>Scale</span><b>100%</b></div>
-        <div class="property-row"><span>Opacity</span><b>100%</b></div>
-        <div class="coming-soon">More controls coming soon</div>
       </div>
-    </aside>
-  </main>
-  <script src="app.js"></script>
+      <div class="ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span><span>00:50</span></div>
+      <div id="trackList" class="track-list">
+        <div class="track" data-kind="video"><div class="track-label"><b>V1</b><span>Video 1</span></div><div class="track-lane" data-kind="video"></div></div>
+        <div class="track" data-kind="video"><div class="track-label"><b>V2</b><span>Video 2</span></div><div class="track-lane" data-kind="video"></div></div>
+        <div class="track" data-kind="audio"><div class="track-label"><b>A1</b><span>Audio 1</span></div><div class="track-lane audio-lane" data-kind="audio"></div></div>
+      </div>
+      <div class="timeline-bottom"><span id="timelineMessage">Select media and add it to a track.</span><span>Drag media onto a matching track</span></div>
+    </section>
+  </section>
+
+  <aside class="panel inspector-panel">
+    <div class="inspector-tabs"><button class="active" type="button">AI Assistant</button><button type="button">Properties</button></div>
+    <div class="inspector-body">
+      <div class="heading-row"><h2>Editing Assistant</h2><span class="beta">BETA</span></div>
+      <p class="description">Describe the edit you want. AI automation will be connected in a later phase using free, open-source tools where practical.</p>
+      <label class="field-label" for="aiPrompt">Your editing instruction</label>
+      <textarea id="aiPrompt" placeholder="Example: Create a clean 30-second highlight with captions and background music."></textarea>
+      <button class="button primary full" id="prepareRequest">Prepare Request</button>
+      <p class="hint" id="aiStatus" aria-live="polite">AI engine is not connected in this early build.</p>
+      <div class="divider"></div>
+      <div class="heading-row"><h2>Selected Media</h2></div>
+      <div class="property"><span>Name</span><b id="propertyName">None</b></div>
+      <div class="property"><span>Type</span><b id="propertyType">—</b></div>
+      <div class="property"><span>Size</span><b id="propertySize">—</b></div>
+      <div class="notice">Editing, AI processing and final video export are planned for upcoming phases. This build does not claim those features are active.</div>
+    </div>
+  </aside>
+</main>
+<script src="app.js"></script>
 </body>
 </html>
