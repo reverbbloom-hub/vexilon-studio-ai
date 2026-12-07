@@ -21,10 +21,73 @@ $('applyTrim').onclick=()=>{if(!selectedClip)return status('Select a timeline cl
 $('playhead').oninput=()=>{if(video.duration)video.currentTime=video.duration*Number($('playhead').value)/100;};video.ontimeupdate=()=>{if(video.duration)$('playhead').value=video.currentTime/video.duration*100;};
 $('saveProject').onclick=()=>{let p={app:'VEXILON STUDIO AI',version:'1.0',media:media.map(m=>({name:m.file.name,type:m.type,size:m.file.size})),clips:clips.map(c=>({media:c.media.file.name,type:c.kind,trimIn:c.start,trimOut:c.end})),warning:'Manifest only: source media is not embedded. Re-import source files when reopening.'};download(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),'vexilon-project.json');};
 function download(blob,name){let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}
-async function loadFFmpeg(){if(ffmpeg?.loaded)return;ffmpeg=new FFmpeg();ffmpeg.on('log',({message})=>{$('exportStatus').textContent=message.slice(-110)});let base='https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd';await ffmpeg.load({coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')});}
+async function loadFFmpeg(){if(ffmpeg?.loaded)return;const mod=await import('https://esm.sh/@ffmpeg/ffmpeg@0.12.15?bundle');const util=await import('https://esm.sh/@ffmpeg/util@0.12.2?bundle');const FFmpegClass=mod.FFmpeg;const toBlobURL=util.toBlobURL;ffmpeg=new FFmpegClass();ffmpeg.on('log',({message})=>{$('exportStatus').textContent=message.slice(-110)});let base='https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd';await ffmpeg.load({coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')});}
 $('exportProject').onclick=async()=>{let items=clips.filter(c=>c.kind==='video'&&c.media.type==='video');if(!items.length){alert('Add at least one video clip to the timeline.');return;}try{$('exportProject').disabled=true;$('exportProject').textContent='Rendering…';await loadFFmpeg();let args=[];for(let i=0;i<items.length;i++){let c=items[i],fn=`input${i}.mp4`;await ffmpeg.writeFile(fn,new Uint8Array(await c.media.file.arrayBuffer()));args.push('-ss',String(c.start),'-to',String(c.end ?? c.media.duration ?? 999999),'-i',fn);}let filters=items.map((_,i)=>`[${i}:v:0]`).join('')+`concat=n=${items.length}:v=1:a=0[v]`;await ffmpeg.exec([...args,'-filter_complex',filters,'-map','[v]','-an','-c:v','libx264','-preset','ultrafast','-crf','23','-movflags','+faststart','output.mp4']);let data=await ffmpeg.readFile('output.mp4');download(new Blob([data.buffer],{type:'video/mp4'}),'vexilon-export.mp4');status('MP4 export complete.');}catch(e){status('Export failed: '+e.message);alert('MP4 export failed. Some source videos may lack audio or have incompatible codecs. Try one standard MP4 video.');}finally{$('exportProject').disabled=false;$('exportProject').textContent='Export';}}
-$('loadAI').onclick=async()=>{try{if(!navigator.gpu)throw Error('This browser/device does not expose WebGPU. Use an updated Chrome or Edge on a supported device. Basic command mode still works without the model.');status('Downloading/loading the free local AI model. First download can be large; keep this tab open.');$('aiEngineState').textContent='Loading…';const {CreateMLCEngine}=await import('https://esm.run/@mlc-ai/web-llm');ai=await CreateMLCEngine('Llama-3.2-1B-Instruct-q4f16_1-MLC',{initProgressCallback:p=>status(p.text||'Loading model…')});$('aiEngineState').textContent='Ready · Local';status('Local AI ready. Enter an editing instruction.');}catch(e){$('aiEngineState').textContent='Command mode';status('Local AI model could not load: '+e.message+' You can still run supported direct editing commands below.');}};
-function runActions(actions){let applied=0;for(const a of actions){if(a.action==='add_all_videos'){media.filter(m=>m.type==='video').forEach(m=>{addClip(m);applied++});}else if(a.action==='add_selected'&&selectedMedia){addClip(selectedMedia);applied++;}else if(a.action==='delete_selected'&&selectedClip){removeClip();applied++;}else if(a.action==='split_selected'&&selectedClip){splitClip();applied++;}else if(a.action==='trim_selected'&&selectedClip){let [x,y]=String(a.value).split(',').map(Number);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>x){selectedClip.start=x;selectedClip.end=y;$('trimIn').value=x;$('trimOut').value=y;message(`AI applied trim: ${x}s–${y}s`);applied++;}}}return applied;}
-function basicCommand(prompt){const p=prompt.toLowerCase();if(/add (all )?(videos|video clips)|put all videos|add every video/.test(p))return [{action:'add_all_videos'}];if(/add (selected|this) (media|clip|file)|put (this|selected) (media|clip|file)/.test(p))return [{action:'add_selected'}];if(/delete|remove/.test(p))return [{action:'delete_selected'}];if(/split|cut (the )?clip/.test(p))return [{action:'split_selected'}];const m=p.match(/trim(?: the)?(?: selected)?(?: clip)?(?: from)?\s+(\d+(?:\.\d+)?)\s*(?:s|sec|seconds)?\s+(?:to|until|-)\s*(\d+(?:\.\d+)?)/);if(m)return [{action:'trim_selected',value:m[1]+','+m[2]}];return null;}
-$('prepareRequest').onclick=async()=>{let prompt=$('aiPrompt').value.trim();if(!prompt)return status('Enter an editing instruction.');try{let actions,messageText;if(ai){status('AI is interpreting your request…');let inventory=media.map(m=>({id:m.id,name:m.file.name,type:m.type}));let r=await ai.chat.completions.create({messages:[{role:'system',content:'Return strict JSON only: {\"actions\":[{\"action\":\"add_all_videos\"|\"add_selected\"|\"delete_selected\"|\"split_selected\"|\"trim_selected\",\"value\":\"start,end if trim\"}],\"message\":\"brief result\"}. Use only available actions. Do not invent media.'},{role:'user',content:`Instruction: ${prompt}\nMedia: ${JSON.stringify(inventory)}\nSelected media: ${selectedMedia?.file.name||'none'}\nSelected clip: ${selectedClip?.media.file.name||'none'}`}],temperature:.1});let raw=r.choices[0].message.content;let plan=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));actions=plan.actions||[];messageText=plan.message||'Local AI plan processed.';}else{actions=basicCommand(prompt);if(!actions){status('Command not recognized in basic mode. Load the free local AI model for natural-language instructions, or try: “add all videos”, “add selected media”, “split selected clip”, “delete selected clip”, or “trim selected clip from 2 to 8”.');return;}messageText='Basic editing command executed. Load the local AI model for broader natural-language understanding.';}let n=runActions(actions);status(n?`${messageText} (${n} action(s) applied.)`:'No action applied. Select the required media or timeline clip first.');}catch(e){status('AI request failed: '+e.message);}};
+async function importWebLLM(){
+  let last;
+  for(const url of ['https://esm.run/@mlc-ai/web-llm','https://esm.sh/@mlc-ai/web-llm?bundle']){
+    try{return await import(url);}catch(e){last=e;}
+  }
+  throw new Error('Could not load the WebLLM library from either CDN. Check internet access, browser extensions and content blockers. '+(last?.message||''));
+}
+$('loadAI').onclick=async()=>{
+  const btn=$('loadAI');
+  try{
+    if(!window.isSecureContext)throw Error('Secure context required. Open the editor on its https:// GitHub Pages address.');
+    if(!navigator.gpu)throw Error('WebGPU is unavailable. Update Chrome/Edge, enable hardware acceleration and check that your graphics driver supports WebGPU. Basic editing commands remain available.');
+    status('Checking graphics adapter…');
+    const adapter=await navigator.gpu.requestAdapter();
+    if(!adapter)throw Error('No compatible WebGPU graphics adapter was found.');
+    const model=$('aiModel').value;
+    btn.disabled=true;btn.textContent='Loading model…';$('aiEngineState').textContent='Checking GPU…';
+    status('Loading the local AI engine. The first download may be around 1 GB or more. Keep this tab open.');
+    const webllm=await importWebLLM();
+    if(typeof webllm.CreateMLCEngine!=='function')throw Error('The AI library loaded but CreateMLCEngine was not found.');
+    ai=await webllm.CreateMLCEngine(model,{
+      initProgressCallback:(p)=>{const t=p?.text||p?.progressText||'Preparing local model…';status(t);$('aiEngineState').textContent='Loading…';}
+    });
+    $('aiEngineState').textContent='Ready · Local';
+    btn.textContent='AI Model Loaded ✓';
+    status('Local AI is ready. Try: “Add all videos to the timeline” or “Make a short edit from my selected clip”.');
+  }catch(e){
+    ai=null;$('aiEngineState').textContent='Not loaded';btn.textContent='Retry Load Free Local AI';
+    status('AI could not start: '+(e?.message||String(e)));
+  }finally{btn.disabled=false;}
+};
+function parseAIJSON(raw){
+  const clean=String(raw||'').replace(/```(?:json)?/gi,'').trim();
+  const a=clean.indexOf('{'),b=clean.lastIndexOf('}');
+  if(a<0||b<a)throw Error('The local model did not return a valid action plan. Please rephrase your instruction.');
+  return JSON.parse(clean.slice(a,b+1));
+}
+function runActions(actions){
+  let applied=0;
+  for(const a of actions){
+    if(a.action==='add_all_videos'){
+      const items=media.filter(m=>m.type==='video');
+      for(const m of items){addClip(m);applied++;}
+    }else if(a.action==='add_selected'){
+      if(selectedMedia){addClip(selectedMedia);applied++;}
+    }else if(a.action==='delete_selected'){
+      if(selectedClip){removeClip();applied++;}
+    }else if(a.action==='split_selected'){
+      if(selectedClip){const before=clips.length;splitClip();if(clips.length>before)applied++;}
+    }else if(a.action==='trim_selected'&&selectedClip){
+      const [x,y]=String(a.value||'').split(',').map(Number);
+      if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>x){selectedClip.start=x;selectedClip.end=y;$('trimIn').value=x;$('trimOut').value=y;message(`AI applied trim: ${x}s–${y}s`);applied++;}
+    }
+  }
+  return applied;
+}
+function basicCommand(prompt){
+  const p=prompt.toLowerCase();
+  if(/add (all )?(videos|video clips)|put all videos|add every video|saari videos|tamam videos|sab videos/.test(p))return [{action:'add_all_videos'}];
+  if(/add (selected|this) (media|clip|file)|put (this|selected) (media|clip|file)|selected (media|clip|file) add|is ko timeline/.test(p))return [{action:'add_selected'}];
+  if(/delete|remove|hatao|mita do/.test(p))return [{action:'delete_selected'}];
+  if(/split|cut (the )?clip|clip ko divide/.test(p))return [{action:'split_selected'}];
+  const m=p.match(/trim(?: the)?(?: selected)?(?: clip)?(?: from)?\s+(\d+(?:\.\d+)?)\s*(?:s|sec|seconds)?\s+(?:to|until|-)\s*(\d+(?:\.\d+)?)/);
+  if(m)return [{action:'trim_selected',value:m[1]+','+m[2]}];
+  return null;
+}
+$('prepareRequest').onclick=async()=>{let prompt=$('aiPrompt').value.trim();if(!prompt)return status('Enter an editing instruction.');try{let actions,messageText;if(ai){status('AI is interpreting your request…');let inventory=media.map(m=>({id:m.id,name:m.file.name,type:m.type}));let r=await ai.chat.completions.create({messages:[{role:'system',content:'You are the VEXILON STUDIO timeline editing planner. Return JSON only with shape {\"actions\":[{\"action\":\"add_all_videos\"|\"add_selected\"|\"delete_selected\"|\"split_selected\"|\"trim_selected\",\"value\":\"start,end for trim\"}],\"message\":\"short explanation\"}. Only choose actions that exist. Never claim to create captions, effects, transitions, music or render features because they are not implemented. If request cannot be done with these actions, return an empty actions array and explain the limitation.'},{role:'user',content:`Instruction: ${prompt}\nAvailable media: ${JSON.stringify(inventory)}\nSelected media: ${selectedMedia?.file.name||'none'}\nSelected clip: ${selectedClip?.media.file.name||'none'}`}],temperature:0.1,response_format:{type:'json_object'}});let plan=parseAIJSON(r.choices?.[0]?.message?.content);actions=Array.isArray(plan.actions)?plan.actions:[];messageText=plan.message||'Local AI plan received.';}else{actions=basicCommand(prompt);if(!actions){status('Command not recognized in basic mode. Load the free local AI model for natural-language instructions, or try: “add all videos”, “add selected media”, “split selected clip”, “delete selected clip”, or “trim selected clip from 2 to 8”.');return;}messageText='Basic editing command executed. Load the local AI model for broader natural-language understanding.';}let n=runActions(actions);status(n?`${messageText} (${n} action(s) applied.)`:'No action applied. Select the required media or timeline clip first.');}catch(e){status('AI request failed: '+e.message);}};
 })();
