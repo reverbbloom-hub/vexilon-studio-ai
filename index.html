@@ -1,47 +1,91 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090d18"><title>VEXILON STUDIO — Online Video Editor</title>
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111216">
+  <title>VEXILON STUDIO AI</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#"><span class="brand-mark">V</span><span>VEXILON <b>STUDIO</b><small>ONLINE VIDEO EDITOR</small></span></a>
-  <div class="project"><span class="dot"></span><span id="projectName">Untitled Project</span><button id="renameBtn" class="icon-btn" title="Rename project">✎</button></div>
-  <div class="top-actions"><button id="saveBtn" class="ghost">Save project</button><button id="exportBtn" class="primary">Export MP4 <span>↗</span></button></div>
+  <a class="brand" href="#" aria-label="VEXILON STUDIO AI home"><span class="brand-mark">V</span><span>VEXILON <b>STUDIO AI</b></span></a>
+  <div class="project-title">Untitled Project <span class="status-dot">●</span><small>Local workspace</small></div>
+  <div class="top-actions">
+    <button class="button secondary" id="saveProject">Save Project</button>
+    <button class="button primary" id="exportProject">Export</button>
+  </div>
 </header>
-<main class="workspace">
-  <aside class="media-panel panel">
-    <div class="panel-heading"><div><small>WORKSPACE</small><h2>Media Library</h2></div><span class="counter" id="mediaCount">0</span></div>
-    <nav class="media-filters" aria-label="Asset categories"><button class="filter active" data-filter="all">Media</button><button class="filter" data-filter="audio">Audio</button><button class="filter" data-filter="video">Video</button><button class="filter" data-filter="image">Images</button></nav>
-    <label class="import-zone" for="mediaInput"><span class="upload-icon">＋</span><b>Import Media</b><small>Video, audio & images</small><small class="muted">MP4 · MOV · MP3 · WAV · PNG · JPG</small></label>
-    <input id="mediaInput" type="file" accept="video/*,audio/*,image/*" multiple hidden>
-    <div class="media-list" id="mediaList"><div class="empty">Your imported files will appear here.</div></div>
-    <div class="panel-foot"><span class="live-dot"></span> Processing happens in your browser</div>
+
+<main class="layout">
+  <aside class="panel media-panel">
+    <nav class="tabs" aria-label="Asset categories">
+      <button class="tab active" data-filter="all">Media</button>
+      <button class="tab" data-filter="audio">Audio</button>
+      <button class="tab" data-filter="video">Video</button>
+      <button class="tab" data-filter="image">Images</button>
+    </nav>
+    <div class="panel-inner">
+      <div class="heading-row"><h2>Project Media</h2><span class="counter" id="mediaCount">0</span></div>
+      <label class="upload-area" for="mediaInput">
+        <span class="upload-plus">＋</span><strong>Import Media</strong>
+        <small>Choose video, image or audio files</small>
+      </label>
+      <input id="mediaInput" type="file" accept="video/*,image/*,audio/*" multiple hidden>
+      <p class="hint">Tip: select a file, then click “Add to Timeline”.</p>
+      <div id="mediaList" class="media-list"><div class="empty">No media imported yet.</div></div>
+    </div>
+    <footer class="panel-footer">VEXILON STUDIO AI <span>EARLY BUILD · 0.1</span></footer>
   </aside>
-  <section class="center-column">
-    <section class="preview-panel panel">
-      <div class="section-bar"><div><small>PREVIEW MONITOR</small><h2>Program</h2></div><span class="resolution" id="resolution">SOURCE</span></div>
-      <div class="monitor"><video id="preview" playsinline controls></video><img id="imagePreview" alt="Selected image preview" hidden><div class="monitor-empty" id="monitorEmpty"><div class="play-symbol">▶</div><b>Your preview appears here</b><span>Import a video and add it to the timeline</span></div></div>
-      <div class="transport"><button id="playBtn" class="round">▶</button><span id="timecode">00:00.0 / 00:00.0</span><span class="spacer"></span><button id="fitBtn" class="ghost small">Fit</button></div>
+
+  <section class="main-column">
+    <section class="panel monitor-panel">
+      <div class="panel-heading"><span>PROGRAM MONITOR</span><span class="muted">PREVIEW</span></div>
+      <div class="monitor" id="monitor">
+        <div class="monitor-empty" id="monitorEmpty"><div class="play-badge">▶</div><h2>Preview Window</h2><p>Import and select a video or image to preview it here.</p></div>
+        <video id="videoPreview" controls playsinline hidden></video>
+        <img id="imagePreview" alt="Selected media preview" hidden>
+      </div>
+      <div class="monitor-footer"><span id="previewName">No clip selected</span><span>FIT · 100%</span></div>
     </section>
-    <section class="timeline-panel panel">
-      <div class="timeline-head"><div><small>EDITING WORKSPACE</small><h2>Timeline</h2></div><div class="timeline-tools"><button id="addVideoTrack" class="ghost small">＋ Video Track</button><button id="addAudioTrack" class="ghost small">＋ Audio Track</button><button id="splitBtn" class="ghost small">✂ Split at playhead</button><button id="clearBtn" class="ghost small danger-text">Clear</button></div></div>
+
+    <section class="panel timeline-panel">
+      <div class="timeline-top">
+        <div><span class="eyebrow">SEQUENCE 01</span><h2>Timeline</h2></div>
+        <div class="timeline-actions">
+          <button class="small-button" id="addVideoTrack">＋ Video Track</button>
+          <button class="small-button" id="addAudioTrack">＋ Audio Track</button>
+          <button class="small-button" id="clearTimeline">Clear</button>
+        </div>
+      </div>
       <div class="ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span><span>00:50</span></div>
-      <div class="track-row"><div class="track-label"><b>VIDEO</b><small>V1</small></div><div class="track" id="videoTrack"><div class="track-placeholder">Drop video or image clips here</div></div></div>
-      <div class="track-row audio-row"><div class="track-label"><b>AUDIO</b><small>A1</small></div><div class="track" id="audioTrack"><div class="track-placeholder">Add audio here</div></div></div>
-      <div class="timeline-bottom"><span id="clipSummary">0 clips</span><span>Tip: select a clip to trim, split or remove</span></div>
+      <div id="trackList" class="track-list">
+        <div class="track" data-kind="video"><div class="track-label"><b>V1</b><span>Video 1</span></div><div class="track-lane" data-kind="video"></div></div>
+        <div class="track" data-kind="video"><div class="track-label"><b>V2</b><span>Video 2</span></div><div class="track-lane" data-kind="video"></div></div>
+        <div class="track" data-kind="audio"><div class="track-label"><b>A1</b><span>Audio 1</span></div><div class="track-lane audio-lane" data-kind="audio"></div></div>
+      </div>
+      <div class="timeline-bottom"><span id="timelineMessage">Select media and add it to a track.</span><span>Drag media onto a matching track</span></div>
     </section>
   </section>
-  <aside class="properties-panel panel">
-    <div class="panel-heading"><div><small>INSPECTOR</small><h2>Properties</h2></div></div>
-    <div id="properties"><div class="empty">Select a timeline clip to edit its properties.</div></div>
-    <div class="assistant-box"><b>AI Editing Assistant · BETA</b><p>AI engine is not connected yet. Your editing instructions can be prepared for a future free/open-source integration.</p><textarea id="aiPrompt" placeholder="Describe the edit you want…"></textarea><button id="prepareRequest" class="ghost small">Prepare Request</button><small id="aiStatus">AI execution is not active.</small></div>
-    <div class="export-note"><b>Export settings</b><p>MP4 · H.264 · 1080p maximum (source dependent)</p><small>Export uses FFmpeg WebAssembly in your browser. Large projects need available device memory.</small></div>
+
+  <aside class="panel inspector-panel">
+    <div class="inspector-tabs"><button class="active" type="button">AI Assistant</button><button type="button">Properties</button></div>
+    <div class="inspector-body">
+      <div class="heading-row"><h2>Editing Assistant</h2><span class="beta">BETA</span></div>
+      <p class="description">Describe the edit you want. AI automation will be connected in a later phase using free, open-source tools where practical.</p>
+      <label class="field-label" for="aiPrompt">Your editing instruction</label>
+      <textarea id="aiPrompt" placeholder="Example: Create a clean 30-second highlight with captions and background music."></textarea>
+      <button class="button primary full" id="prepareRequest">Prepare Request</button>
+      <p class="hint" id="aiStatus" aria-live="polite">AI engine is not connected in this early build.</p>
+      <div class="divider"></div>
+      <div class="heading-row"><h2>Selected Media</h2></div>
+      <div class="property"><span>Name</span><b id="propertyName">None</b></div>
+      <div class="property"><span>Type</span><b id="propertyType">—</b></div>
+      <div class="property"><span>Size</span><b id="propertySize">—</b></div>
+      <div class="notice">Editing, AI processing and final video export are planned for upcoming phases. This build does not claim those features are active.</div>
+    </div>
   </aside>
 </main>
-<div class="statusbar"><span><i class="live-dot"></i> VEXILON ENGINE READY</span><span id="status">Import media to begin editing</span><span>PHASE 2 · BROWSER EDITION</span></div>
-<div class="modal-backdrop" id="exportModal" hidden><div class="modal"><button class="close" id="closeModal">×</button><div class="eyebrow">RENDER QUEUE</div><h2>Export your video</h2><p id="exportMessage">Your edit will be rendered locally in this browser.</p><div class="progress"><div id="progressBar"></div></div><div class="progress-label" id="progressLabel">Ready to render</div><div class="modal-actions"><button class="ghost" id="cancelExport">Close</button><button class="primary" id="startExport">Start MP4 Export</button></div></div></div>
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>

@@ -1,34 +1,26 @@
-# VEXILON STUDIO AI — Phase 2 merged build
+# VEXILON STUDIO AI
 
-This package upgrades the supplied Phase 1 repository while retaining its core workspace concepts and restoring key Phase 1 controls.
+Browser-based, Premiere Pro-inspired video editor project.
 
-## Retained from the supplied repository
-- VEXILON branding and dark editing workspace concept
-- Local import of video, image and audio files
-- Media type filters (Media, Audio, Video, Images)
-- Video/image preview and selected-media workflow
-- Video and audio timeline tracks, drag-and-drop placement, and add-track controls
-- Project metadata JSON download
-- AI Assistant prompt area (preparation only; no AI execution)
+## Current build: Phase 1 foundation
+- Responsive dark editing interface
+- Import local video, image and audio files
+- Preview selected video and image files
+- Filter media by type
+- Add media to video/audio timeline tracks
+- Drag media from the library onto matching timeline tracks
+- Add tracks and clear the timeline
+- Download basic project metadata as JSON
 
-## Added in this Phase 2 build
-- Timeline clip selection and trim in/out points
-- Split selected video clip at the preview playhead
-- Remove selected clips and clear timeline
-- Browser-based MP4 export for video clips using FFmpeg WebAssembly
-- Project edit-list JSON download
-
-## Important export limitations
-- Export currently renders video clips only, in their timeline insertion order. Audio tracks, image clips, transitions, titles, effects and multi-track compositing are not included in the MP4 yet.
-- FFmpeg WebAssembly is loaded from public CDNs at export time, so an internet connection is required to load the engine. Processing is performed locally in the browser after loading.
-- Large files may exceed available browser/device memory. MP4 export must be tested on the target browser/device before relying on it.
-- The project JSON stores an edit list and media metadata, not the media files. Re-import source files after reopening a project.
-- AI execution, undo/redo, transitions, effects, audio mixing, image-to-video rendering and full project restoration are not implemented yet.
+## Not implemented yet
+The AI assistant is currently a UI placeholder. Real AI editing, clip trimming/splitting, transitions, effects, audio mixing and MP4 export are not implemented yet. These will be built and tested in later phases.
 
 ## Publish with GitHub Pages
-1. Keep a backup of your current repository.
-2. Upload the four files in this package to the repository root, replacing the matching files.
-3. In GitHub, open Settings → Pages and confirm `main` branch and `/ (root)`.
-4. Wait for GitHub Pages to redeploy, then test media import, trimming, splitting and export with a short sample video.
+1. Upload `index.html`, `styles.css`, `app.js` and `README.md` to the repository root.
+2. In GitHub, open **Settings → Pages**.
+3. Under Build and deployment, choose **Deploy from a branch**.
+4. Select branch `main` and folder `/ (root)`, then Save.
+5. Wait for GitHub Pages to publish the site.
 
-No paid API or subscription is required by this build. CDN availability and GitHub Pages availability are subject to their providers.
+## Zero-cost project rule
+This phase uses plain HTML, CSS and JavaScript and has no paid API or subscription dependency. Browser processing uses the visitor's own device. Free hosting availability, file size and device performance are subject to platform/browser limits. No unlimited cloud AI service is promised.
