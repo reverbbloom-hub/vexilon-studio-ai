@@ -1,161 +1,30 @@
-(() => {
-  'use strict';
-  const input = document.getElementById('mediaInput');
-  const mediaList = document.getElementById('mediaList');
-  const mediaCount = document.getElementById('mediaCount');
-  const video = document.getElementById('videoPreview');
-  const image = document.getElementById('imagePreview');
-  const emptyPreview = document.getElementById('monitorEmpty');
-  const media = [];
-  let selectedMedia = null;
-  let selectedClip = null;
-  let currentObjectUrl = null;
-  let clipNumber = 0;
-  let currentFilter = 'all';
-
-  const typeOf = file => file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : file.type.startsWith('audio/') ? 'audio' : 'other';
-  const formatSize = bytes => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-
-  function showPreview(item) {
-    selectedMedia = item;
-    if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-    currentObjectUrl = URL.createObjectURL(item.file);
-    video.hidden = true; image.hidden = true; emptyPreview.hidden = true;
-    if (item.type === 'video') {
-      video.src = currentObjectUrl; video.hidden = false;
-    } else if (item.type === 'image') {
-      image.src = currentObjectUrl; image.hidden = false;
-    } else {
-      emptyPreview.hidden = false;
-      emptyPreview.querySelector('h2').textContent = 'Audio selected';
-      emptyPreview.querySelector('p').textContent = 'Audio is imported. Audio preview controls will be added in a later phase.';
-    }
-    document.getElementById('previewName').textContent = item.file.name;
-    document.getElementById('propertyName').textContent = item.file.name;
-    document.getElementById('propertyType').textContent = item.type.toUpperCase();
-    document.getElementById('propertySize').textContent = formatSize(item.file.size);
-    document.querySelectorAll('.media-item').forEach(el => el.classList.toggle('selected', el.dataset.id === item.id));
-  }
-
-  function renderMedia() {
-    mediaList.replaceChildren();
-    const shown = media.filter(item => currentFilter === 'all' || item.type === currentFilter);
-    mediaCount.textContent = String(media.length);
-    if (!shown.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty';
-      empty.textContent = media.length ? 'No files in this category.' : 'No media imported yet.';
-      mediaList.appendChild(empty);
-      return;
-    }
-    shown.forEach(item => {
-      const row = document.createElement('div');
-      row.className = 'media-item' + (selectedMedia === item ? ' selected' : '');
-      row.dataset.id = item.id;
-      row.draggable = true;
-      const icon = document.createElement('div');
-      icon.className = 'media-icon';
-      icon.textContent = item.type === 'video' ? '▶' : item.type === 'image' ? '▧' : '♫';
-      const meta = document.createElement('div');
-      meta.className = 'media-meta';
-      const name = document.createElement('div'); name.className = 'media-name'; name.textContent = item.file.name;
-      const type = document.createElement('div'); type.className = 'media-type'; type.textContent = `${item.type.toUpperCase()} · ${formatSize(item.file.size)}`;
-      meta.append(name, type);
-      const add = document.createElement('button'); add.className = 'add-media'; add.type = 'button'; add.textContent = 'Add';
-      add.addEventListener('click', event => { event.stopPropagation(); addToTimeline(item); });
-      row.append(icon, meta, add);
-      row.addEventListener('click', () => showPreview(item));
-      row.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', item.id));
-      mediaList.appendChild(row);
-    });
-  }
-
-  function addToTimeline(item, lane) {
-    const targetKind = item.type === 'audio' ? 'audio' : 'video';
-    const targetLane = lane || [...document.querySelectorAll('.track-lane')].find(el => el.dataset.kind === targetKind);
-    if (!targetLane || targetLane.dataset.kind !== targetKind) {
-      document.getElementById('timelineMessage').textContent = 'Audio files go on audio tracks; video and images go on video tracks.';
-      return;
-    }
-    clipNumber += 1;
-    const clip = document.createElement('button');
-    clip.type = 'button';
-    clip.className = 'clip' + (targetKind === 'audio' ? ' audio' : '');
-    clip.textContent = item.file.name;
-    clip.title = `${item.file.name} — click to select`;
-    clip.style.left = `${5 + ((clipNumber - 1) % 5) * 8}px`;
-    clip.addEventListener('click', () => {
-      document.querySelectorAll('.clip').forEach(el => el.classList.remove('selected'));
-      clip.classList.add('selected');
-      selectedClip = {item, element: clip};
-      showPreview(item);
-      document.getElementById('timelineMessage').textContent = `Selected timeline clip: ${item.file.name}`;
-    });
-    targetLane.appendChild(clip);
-    document.getElementById('timelineMessage').textContent = `Added ${item.file.name} to timeline.`;
-  }
-
-  input.addEventListener('change', () => {
-    [...input.files].forEach(file => {
-      const type = typeOf(file);
-      if (type === 'other') return;
-      media.push({id: `media-${media.length + 1}`, file, type});
-    });
-    renderMedia();
-    input.value = '';
-  });
-
-  document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    currentFilter = tab.dataset.filter;
-    renderMedia();
-  }));
-
-  function addTrack(kind) {
-    const list = document.getElementById('trackList');
-    const number = [...list.querySelectorAll('.track')].filter(row => row.dataset.kind === kind).length + 1;
-    const row = document.createElement('div'); row.className = 'track'; row.dataset.kind = kind;
-    const label = document.createElement('div'); label.className = 'track-label';
-    const badge = document.createElement('b'); badge.textContent = `${kind === 'video' ? 'V' : 'A'}${number}`;
-    const name = document.createElement('span'); name.textContent = `${kind === 'video' ? 'Video' : 'Audio'} ${number}`;
-    label.append(badge, name);
-    const lane = document.createElement('div'); lane.className = 'track-lane' + (kind === 'audio' ? ' audio-lane' : '');
-    row.append(label, lane); list.appendChild(row); enableDrop(lane);
-  }
-  function enableDrop(lane) {
-    lane.addEventListener('dragover', event => { event.preventDefault(); lane.classList.add('drag-over'); });
-    lane.addEventListener('dragleave', () => lane.classList.remove('drag-over'));
-    lane.addEventListener('drop', event => {
-      event.preventDefault(); lane.classList.remove('drag-over');
-      const item = media.find(entry => entry.id === event.dataTransfer.getData('text/plain'));
-      if (item) addToTimeline(item, lane);
-    });
-  }
-  document.querySelectorAll('.track-lane').forEach(enableDrop);
-  document.getElementById('addVideoTrack').addEventListener('click', () => addTrack('video'));
-  document.getElementById('addAudioTrack').addEventListener('click', () => addTrack('audio'));
-  document.getElementById('clearTimeline').addEventListener('click', () => {
-    document.querySelectorAll('.track-lane').forEach(lane => lane.replaceChildren());
-    selectedClip = null;
-    document.getElementById('timelineMessage').textContent = 'Timeline cleared.';
-  });
-  document.getElementById('prepareRequest').addEventListener('click', () => {
-    const prompt = document.getElementById('aiPrompt').value.trim();
-    document.getElementById('aiStatus').textContent = prompt ? 'Your instruction is ready for the AI phase. AI execution is not active in this early build.' : 'Enter an editing instruction first.';
-  });
-  document.getElementById('saveProject').addEventListener('click', () => {
-    const project = {
-      app: 'VEXILON STUDIO AI', version: '0.1',
-      media: media.map(item => ({name:item.file.name,type:item.type,size:item.file.size})),
-      note: 'Early build project metadata only. Media files are not embedded.'
-    };
-    const blob = new Blob([JSON.stringify(project, null, 2)], {type:'application/json'});
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a'); link.href = url; link.download = 'vexilon-project.json'; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-  document.getElementById('exportProject').addEventListener('click', () => {
-    alert('Video export is not implemented in this early build. It will be added after the editing engine phase.');
-  });
-})();
+const $=id=>document.getElementById(id);
+const state={media:[],clips:[],selected:null,urls:[],ffmpeg:null,exporting:false,filter:'all',trackCounts:{video:1,audio:1}};
+const fmt=s=>{s=Math.max(0,Number(s)||0);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}.${Math.floor((s%1)*10)}`};
+const status=t=>$('status').textContent=t;
+function kind(f){return f.type.startsWith('video/')?'video':f.type.startsWith('audio/')?'audio':f.type.startsWith('image/')?'image':'other'}
+function addFiles(files){for(const f of files){const k=kind(f);if(k==='other')continue;const item={id:crypto.randomUUID(),file:f,name:f.name,type:k,url:URL.createObjectURL(f),duration:0};state.media.push(item);if(k==='video'||k==='audio'){const el=document.createElement(k);el.preload='metadata';el.src=item.url;el.onloadedmetadata=()=>{item.duration=Number.isFinite(el.duration)?el.duration:0;renderMedia()}}else item.duration=5;}renderMedia();status(`${files.length} file(s) imported`)}
+function renderMedia(){$('mediaCount').textContent=state.media.length;$('mediaList').innerHTML='';const shown=state.media.filter(m=>state.filter==='all'||m.type===state.filter);if(!shown.length){$('mediaList').innerHTML='<div class="empty">'+(state.media.length?'No files in this category.':'Your imported files will appear here.')+'</div>';return}shown.forEach(m=>{const row=document.createElement('div');row.className='media-item';row.innerHTML=`<span class="file-icon">${m.type==='video'?'▣':m.type==='audio'?'♫':'▧'}</span><span><b title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</b><small>${m.type.toUpperCase()} · ${m.duration?fmt(m.duration):'Loading…'}</small></span><button class="add-media" title="Add to timeline">＋</button>`;row.querySelector('button').onclick=()=>addClip(m);row.onclick=()=>{if(m.type==='video')setPreview(m.url);else if(m.type==='image'){ $('preview').classList.remove('visible');$('imagePreview').src=m.url;$('imagePreview').hidden=false;$('monitorEmpty').hidden=true;}else status('Audio selected: add it to an audio track.');};row.draggable=true;row.ondragstart=e=>e.dataTransfer.setData('text/plain',m.id);$('mediaList').append(row)})}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addClip(m,targetTrack){if(!m.duration&&m.type!=='image'){status('Please wait for media metadata to load');return}const trackId=targetTrack||(m.type==='audio'?'audioTrack':'videoTrack');const c={id:crypto.randomUUID(),media:m,start:0,end:m.duration||5,trackId};state.clips.push(c);if(!state.selected||m.type!=='audio')state.selected=c.id;renderTimeline();selectClip(c.id);status(`${m.name} added to timeline`)}
+function renderTimeline(){document.querySelectorAll('.track').forEach(track=>{const type=track.dataset.kind|| (track.id==='audioTrack'?'audio':'video');track.innerHTML='';const clips=state.clips.filter(c=>c.trackId===track.id);if(!clips.length){track.innerHTML=`<div class="track-placeholder"> ${type==='video'?'Drop video or image clips here':'Add audio here'} </div>`;return}clips.forEach(c=>{const el=document.createElement('div');el.className='clip'+(type==='audio'?' audio':'')+(c.id===state.selected?' selected':'');el.innerHTML=`<b>${escapeHtml(c.media.name)}</b><small>${fmt(c.end-c.start)}</small>`;el.onclick=()=>selectClip(c.id);track.append(el)})});$('clipSummary').textContent=`${state.clips.length} clip(s) · ${fmt(state.clips.reduce((n,c)=>n+c.end-c.start,0))}`;}
+function selectClip(id){state.selected=id;const c=state.clips.find(x=>x.id===id);renderTimeline();if(!c){$('properties').innerHTML='<div class="empty">Select a timeline clip to edit its properties.</div>';return}if(c.media.type==='video')setPreview(c.media.url);else if(c.media.type==='image'){$('preview').classList.remove('visible');$('imagePreview').src=c.media.url;$('imagePreview').hidden=false;$('monitorEmpty').hidden=true;}$('properties').innerHTML=`<div class="property-group"><h3>CLIP DETAILS</h3><div class="field"><span>File</span><b title="${escapeHtml(c.media.name)}">${escapeHtml(c.media.name.slice(0,14))}</b></div><div class="field"><label for="trimStart">In point (sec)</label><input id="trimStart" type="number" min="0" max="${c.media.duration}" step=".1" value="${c.start}"></div><div class="field"><label for="trimEnd">Out point (sec)</label><input id="trimEnd" type="number" min=".1" max="${c.media.duration}" step=".1" value="${c.end}"></div></div><div class="property-group"><h3>CLIP ACTIONS</h3><div class="property-actions"><button class="ghost small" id="previewClip">Preview</button><button class="ghost small" id="deleteClip">Remove clip</button></div></div>`;$('trimStart').onchange=e=>{c.start=Math.max(0,Math.min(c.end-.1,Number(e.target.value)));renderTimeline()};$('trimEnd').onchange=e=>{c.end=Math.max(c.start+.1,Math.min(c.media.duration||99999,Number(e.target.value)));renderTimeline()};$('deleteClip').onclick=()=>{state.clips=state.clips.filter(x=>x.id!==id);state.selected=null;renderTimeline();selectClip(null)};$('previewClip').onclick=()=>{if(c.media.type==='video'){$('preview').currentTime=c.start;$('preview').play()}else status('This clip type is placed on the timeline; video preview is available for video clips.')}}
+function setPreview(url){const v=$('preview');$('imagePreview').hidden=true;v.src=url;v.classList.add('visible');$('monitorEmpty').hidden=true;v.onloadedmetadata=()=>{$('resolution').textContent=`${v.videoWidth} × ${v.videoHeight}`;updateTime()}}
+function updateTime(){const v=$('preview');$('timecode').textContent=`${fmt(v.currentTime)} / ${fmt(v.duration||0)}`}
+$('mediaInput').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};$('playBtn').onclick=()=>{const v=$('preview');if(v.paused)v.play();else v.pause()};$('preview').ontimeupdate=updateTime;$('preview').onplay=()=>$('playBtn').textContent='Ⅱ';$('preview').onpause=()=>$('playBtn').textContent='▶';$('fitBtn').onclick=()=>{$('preview').style.objectFit='contain'};
+$('splitBtn').onclick=()=>{const c=state.clips.find(x=>x.id===state.selected);if(!c){status('Select a video clip before splitting');return}const v=$('preview'),point=v.currentTime;if(c.media.type!=='video'||point<=c.start+.05||point>=c.end-.05){status('Move the preview playhead inside the selected video clip');return}const second={id:crypto.randomUUID(),media:c.media,start:point,end:c.end};c.end=point;state.clips.splice(state.clips.indexOf(c)+1,0,second);renderTimeline();selectClip(second.id);status('Clip split at preview playhead')};
+$('clearBtn').onclick=()=>{if(confirm('Remove all clips from the timeline?')){state.clips=[];state.selected=null;renderTimeline();selectClip(null);status('Timeline cleared')}};
+$('renameBtn').onclick=()=>{const n=prompt('Project name',$('projectName').textContent);if(n)$('projectName').textContent=n};
+$('saveBtn').onclick=()=>{const data={app:'VEXILON STUDIO AI',version:'2.1',project:$('projectName').textContent,media:state.media.map(m=>({file:m.name,type:m.type,size:m.file.size})),clips:state.clips.map(c=>({file:c.media.name,type:c.media.type,track:c.trackId,start:c.start,end:c.end})),note:'Project edit list only. Re-import source media after reopening.'};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});download(blob,'vexilon-project.json');status('Project edit list saved as JSON')};
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+$('exportBtn').onclick=()=>{$('exportModal').hidden=false;$('exportMessage').textContent=state.clips.some(c=>c.media.type==='video')?'Video clips will be joined in sequence and rendered to MP4 locally.':'Add at least one video clip to export an MP4.';$('startExport').disabled=!state.clips.some(c=>c.media.type==='video')};
+$('closeModal').onclick=$('cancelExport').onclick=()=>{if(!state.exporting)$('exportModal').hidden=true};
+async function loadFFmpeg(){if(state.ffmpeg)return state.ffmpeg;status('Loading FFmpeg WebAssembly…');const {FFmpeg}=await import('https://esm.sh/@ffmpeg/ffmpeg@0.12.10');const {toBlobURL}=await import('https://esm.sh/@ffmpeg/util@0.12.1');const ff=new FFmpeg();ff.on('log',({message})=>{$('progressLabel').textContent=message.slice(0,100)});ff.on('progress',({progress})=>{$('progressBar').style.width=`${Math.max(0,Math.min(100,progress*100))}%`;$('progressLabel').textContent=`Rendering ${Math.round(progress*100)}%`});const core='https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';await ff.load({coreURL:await toBlobURL(`${core}/ffmpeg-core.js`,'text/javascript'),wasmURL:await toBlobURL(`${core}/ffmpeg-core.wasm`,'application/wasm')});state.ffmpeg=ff;return ff}
+$('startExport').onclick=async()=>{if(state.exporting)return;const clips=state.clips.filter(c=>c.media.type==='video');if(!clips.length)return;state.exporting=true;$('startExport').disabled=true;$('cancelExport').disabled=true;$('progressBar').style.width='0%';$('progressLabel').textContent='Preparing browser renderer…';try{const ff=await loadFFmpeg();const list=[];for(let i=0;i<clips.length;i++){const c=clips[i],name=`input${i}.mp4`;await ff.writeFile(name,new Uint8Array(await c.media.file.arrayBuffer()));const out=`part${i}.mp4`;await ff.exec(['-ss',String(c.start),'-i',name,'-t',String(c.end-c.start),'-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-an','-movflags','+faststart',out]);list.push(out);$('progressLabel').textContent=`Prepared clip ${i+1} of ${clips.length}`}if(list.length===1){await ff.exec(['-i',list[0],'-c','copy','output.mp4'])}else{const concat=list.map(n=>`file '${n}'`).join('\n');await ff.writeFile('list.txt',new TextEncoder().encode(concat));await ff.exec(['-f','concat','-safe','0','-i','list.txt','-c','copy','output.mp4'])}const data=await ff.readFile('output.mp4');download(new Blob([data.buffer],{type:'video/mp4'}),'vexilon-export.mp4');$('progressBar').style.width='100%';$('progressLabel').textContent='Export complete — MP4 downloaded';status('MP4 export completed')}catch(err){console.error(err);$('progressLabel').textContent='Export failed: '+(err.message||String(err));status('Export failed — check browser console or try a smaller video');alert('MP4 export could not finish. This browser/device may not have enough memory, or the FFmpeg engine could not load. Details: '+(err.message||err))}finally{state.exporting=false;$('startExport').disabled=false;$('cancelExport').disabled=false}};
+document.querySelectorAll('.filter').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));btn.classList.add('active');state.filter=btn.dataset.filter;renderMedia()}));
+function wireTrack(track){track.addEventListener('dragover',e=>{e.preventDefault();track.style.outline='1px solid var(--cyan)'});track.addEventListener('dragleave',()=>track.style.outline='');track.addEventListener('drop',e=>{e.preventDefault();track.style.outline='';const m=state.media.find(x=>x.id===e.dataTransfer.getData('text/plain'));const kind=track.dataset.kind;if(m&&(m.type==='audio'?kind==='audio':kind==='video'))addClip(m,track.id);else status('Audio files go on audio tracks; video and images go on video tracks.')})}
+document.querySelectorAll('.track').forEach(wireTrack);
+function createTrack(kind){const count=++state.trackCounts[kind];const row=document.createElement('div');row.className='track-row'+(kind==='audio'?' audio-row':'');row.innerHTML=`<div class="track-label"><b>${kind.toUpperCase()}</b><small>${kind==='video'?'V':'A'}${count}</small></div><div class="track" id="${kind}Track${count}" data-kind="${kind}"><div class="track-placeholder">${kind==='video'?'Drop video or image clips here':'Add audio here'}</div></div>`;$(`${kind}Track`).parentElement.parentElement.insertBefore(row,$(`${kind}Track`).parentElement.parentElement.querySelector('.timeline-bottom'));wireTrack(row.querySelector('.track'));}
+$('addVideoTrack').onclick=()=>createTrack('video');$('addAudioTrack').onclick=()=>createTrack('audio');
+$('prepareRequest').onclick=()=>{const prompt=$('aiPrompt').value.trim();$('aiStatus').textContent=prompt?'Instruction prepared. AI execution is not connected in this build.':'Enter an editing instruction first.'};
+window.addEventListener('beforeunload' ,()=>state.media.forEach(m=>URL.revokeObjectURL(m.url)));
