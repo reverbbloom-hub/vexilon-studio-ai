@@ -46,7 +46,7 @@
         <video id="videoPreview" controls playsinline hidden></video>
         <img id="imagePreview" alt="Selected media preview" hidden>
       </div>
-      <div class="monitor-footer"><span id="previewName">No clip selected</span><span>FIT · 100%</span></div>
+      <div class="monitor-footer"><span id="previewName">No clip selected</span><span id="previewScaleLabel">PREVIEW · 75%</span></div>
     </section>
 
     <section class="panel timeline-panel">
@@ -55,16 +55,16 @@
         <div class="timeline-actions">
           <button class="small-button" id="addVideoTrack">＋ Video Track</button>
           <button class="small-button" id="addAudioTrack">＋ Audio Track</button>
-          <button class="small-button" id="splitClip">Split</button><button class="small-button" id="deleteClip">Delete</button><button class="small-button" id="clearTimeline">Clear</button>
+          <button class="small-button" id="splitClip">Split</button><button class="small-button" id="duplicateClip">Duplicate</button><button class="small-button danger" id="deleteClip">Delete</button><button class="small-button" id="undoEdit">Undo</button><button class="small-button" id="clearTimeline">Clear</button>
         </div>
       </div>
-      <div class="ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span><span>00:50</span></div>
+      <div class="timeline-scale"><div class="ruler-label">TIME</div><div class="ruler" id="timeRuler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span><span>00:50</span></div></div>
       <div id="trackList" class="track-list">
         <div class="track" data-kind="video"><div class="track-label"><b>V1</b><span>Video 1</span></div><div class="track-lane" data-kind="video"></div></div>
         <div class="track" data-kind="video"><div class="track-label"><b>V2</b><span>Video 2</span></div><div class="track-lane" data-kind="video"></div></div>
         <div class="track" data-kind="audio"><div class="track-label"><b>A1</b><span>Audio 1</span></div><div class="track-lane audio-lane" data-kind="audio"></div></div>
       </div>
-      <div class="edit-toolbar"><label>Playhead <input id="playhead" type="range" min="0" max="100" value="0"></label><label>In <input id="trimIn" type="number" min="0" step="0.1" value="0"></label><label>Out <input id="trimOut" type="number" min="0" step="0.1" value="0"></label><button class="small-button" id="applyTrim">Apply Trim</button></div><div class="timeline-bottom"><span id="exportStatus">Export engine loads on demand.</span><span id="timelineMessage">Select media and add it to a track.</span><span>Drag media onto a matching track</span></div>
+      <div class="edit-toolbar"><label>Timeline Zoom <input id="timelineZoom" type="range" min="4" max="30" value="10"></label><label>Preview Scale <input id="previewScale" type="range" min="35" max="100" value="75"></label><label>Playhead <input id="playhead" type="range" min="0" max="100" value="0"></label><label>In <input id="trimIn" type="number" min="0" step="0.1" value="0"></label><label>Out <input id="trimOut" type="number" min="0" step="0.1" value="0"></label><button class="small-button" id="applyTrim">Apply Trim</button></div><div class="timeline-bottom"><span id="exportStatus">Export engine loads on demand.</span><span id="timelineMessage">Select media and add it to a track.</span><span>Drag media onto a matching track</span></div>
     </section>
   </section>
 
